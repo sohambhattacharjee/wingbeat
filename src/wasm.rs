@@ -1,9 +1,10 @@
-use crate::{Experiment, Scenario, earth};
+use crate::{Experiment, Scenario, drought, earth};
 use std::cell::RefCell;
 
 thread_local! {
     static ENGINE: RefCell<Option<Experiment>> = const { RefCell::new(None) };
     static FRAME: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static DROUGHT: RefCell<Option<drought::Experiment>> = const { RefCell::new(None) };
 }
 
 #[unsafe(no_mangle)]
@@ -76,4 +77,39 @@ pub extern "C" fn wing_frame() -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn wing_frame_len() -> usize {
     FRAME.with_borrow(Vec::len)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_drought_reset() {
+    DROUGHT.with_borrow_mut(|experiment| *experiment = Some(drought::Experiment::new()));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_drought_fork(day: usize, shift: usize) -> bool {
+    DROUGHT.with_borrow_mut(|experiment| experiment.as_mut().unwrap().fork(day, shift))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_drought_clear() {
+    DROUGHT.with_borrow_mut(|experiment| experiment.as_mut().unwrap().clear());
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_drought_hash(day: usize, alternate: u32) -> u64 {
+    DROUGHT.with_borrow(|experiment| {
+        experiment
+            .as_ref()
+            .unwrap()
+            .state_hash(day.min(drought::DAYS - 1), alternate != 0)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_drought_frame(day: usize) -> *const u8 {
+    DROUGHT.with_borrow(|experiment| {
+        FRAME.with_borrow_mut(|bytes| {
+            experiment.as_ref().unwrap().write_frame(day, bytes);
+            bytes.as_ptr()
+        })
+    })
 }

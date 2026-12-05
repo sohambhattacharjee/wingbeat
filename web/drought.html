@@ -1,0 +1,107 @@
+<main id="drought-workspace" class="drought-workspace" aria-labelledby="drought-title">
+  <section class="drought-intro">
+    <div>
+      <p class="drought-period">Historical replay · April–October 2012</p>
+      <h1 id="drought-title">The Great Plains drought</h1>
+      <p>What if the rain had arrived two weeks earlier?</p>
+    </div>
+    <button id="drought-preset" class="primary" type="button" disabled>Run the early-rain experiment</button>
+  </section>
+
+  <section id="drought-map-card" class="card drought-map-card" aria-label="Interactive comparison map">
+    <div class="drought-toolbar">
+      <div class="layers" role="group" aria-label="Drought map layer">
+        <button data-drought-layer="soil" aria-pressed="true" type="button">Soil moisture</button>
+        <button data-drought-layer="vegetation" aria-pressed="false" type="button">Vegetation</button>
+        <button data-drought-layer="rain" aria-pressed="false" type="button">Daily rainfall</button>
+        <button data-drought-layer="monitor" aria-pressed="false" type="button">Drought Monitor</button>
+      </div>
+      <div class="drought-view-tools">
+        <label class="sr-only" for="drought-mode">Comparison view</label>
+        <select id="drought-mode">
+          <option value="side">Side by side</option>
+          <option value="swipe">Swipe comparison</option>
+          <option value="difference">Change map</option>
+        </select>
+        <button id="drought-expand" type="button" aria-expanded="false" aria-controls="drought-stage">Expand map</button>
+      </div>
+    </div>
+    <div id="drought-stage" class="drought-stage">
+      <canvas id="drought-map" aria-label="Great Plains comparison map" aria-describedby="drought-map-help" tabindex="0"></canvas>
+      <div id="drought-map-key" class="drought-map-key" aria-hidden="true">
+        <span id="drought-left-key">Recorded weather</span><span id="drought-right-key">Rain 14 days earlier</span>
+      </div>
+      <div class="drought-map-tools" role="group" aria-label="Map zoom controls">
+        <button id="drought-zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="drought-zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button id="drought-reset-view" type="button" aria-label="Reset map view">Reset</button>
+      </div>
+      <div id="drought-divider" class="drought-divider" hidden aria-hidden="true"></div>
+      <output id="drought-scale" class="drought-scale" aria-hidden="true"></output>
+    </div>
+    <div class="drought-legend-row">
+      <div id="drought-legend" class="drought-legend" aria-label="Map legend"></div>
+      <p id="drought-map-help">Drag to pan, scroll to zoom, or select a place to compare both branches. Use the arrow keys to pan a focused map.</p>
+      <label id="drought-divider-control" for="drought-swipe" hidden>Divider <input id="drought-swipe" type="range" min="5" max="95" value="50"></label>
+    </div>
+  </section>
+
+  <section class="card drought-timeline" aria-label="Drought timeline">
+    <div class="drought-timeline-head">
+      <div class="drought-date-group">
+        <label for="drought-day">Replay date</label>
+        <output id="drought-date" for="drought-day">Loading 2012 replay…</output>
+      </div>
+      <div class="drought-actions">
+        <button type="button" id="drought-play" disabled>Play</button>
+        <button type="button" id="drought-back" disabled>−7 days</button>
+        <button type="button" id="drought-forward" disabled>+7 days</button>
+      </div>
+    </div>
+    <input id="drought-day" type="range" min="0" max="213" value="142" disabled>
+    <div id="drought-dates" class="drought-dates" aria-label="Timeline month markers"></div>
+    <div class="drought-fork-controls">
+      <p id="drought-fork-status"></p>
+      <div class="drought-actions">
+        <label for="drought-shift">Rain shift</label>
+        <select id="drought-shift">
+          <option value="7">7 days earlier</option>
+          <option value="14" selected>14 days earlier</option>
+          <option value="21">21 days earlier</option>
+        </select>
+        <button type="button" id="drought-clear" disabled>Remove fork</button>
+        <button type="button" id="drought-fork" class="primary" disabled>Fork at this date</button>
+      </div>
+    </div>
+    <p id="drought-notice" class="drought-notice" role="status"></p>
+  </section>
+
+  <section class="drought-insights" aria-label="Regional and local results">
+    <article class="card drought-trends">
+      <div class="drought-section-heading">
+        <div><h2>Regional trends</h2><p>Mean across modeled cells in the outlined area</p></div>
+        <div class="layers" role="group" aria-label="Trend metric">
+          <button data-drought-metric="soil" aria-pressed="true" type="button">Soil</button>
+          <button data-drought-metric="vegetation" aria-pressed="false" type="button">Vegetation</button>
+        </div>
+      </div>
+      <canvas id="drought-chart" role="img" aria-label="Regional historical and altered branches over time"></canvas>
+      <p id="drought-chart-values" class="drought-chart-values"></p>
+    </article>
+
+    <aside class="card drought-inspector">
+      <div class="drought-section-heading">
+        <div><h2>Location comparison</h2><p id="drought-location"></p></div>
+        <label class="sr-only" for="drought-place">Jump to a city</label>
+        <select id="drought-place"><option value="">Jump to a city</option></select>
+      </div>
+      <div id="drought-cell-values"></div>
+    </aside>
+  </section>
+
+  <details class="drought-sources">
+    <summary>Model and data sources</summary>
+    <p>Daily weather uses <a href="https://www.climatologylab.org/gridmet.html">gridMET</a>. Map features and shaded relief come from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Soil storage and vegetation condition are modeled. The rain experiment swaps adjacent windows within the outlined area while preserving their combined rainfall.</p>
+    <p>The U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture, the National Oceanic and Atmospheric Administration and NASA. Data courtesy of NDMC, via <a href="https://droughtmonitor.unl.edu/">droughtmonitor.unl.edu</a>.</p>
+  </details>
+</main>

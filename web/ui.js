@@ -505,37 +505,41 @@
   }
   const preset = loadSave(initialScenario);
   prepareScenario(preset);
-  try {
-    const source = byId("wingbeat-worker").textContent;
-    const url = URL.createObjectURL(new Blob([source], {type: "text/javascript"}));
-    worker = new Worker(url);
-    URL.revokeObjectURL(url);
-    worker.onerror = error => fail(error.message || "The browser blocked the simulation worker.");
-    worker.onmessage = ({data}) => {
-      if (data.error) { fail(data.error); return; }
-      busy = false;
-      if (data.seed !== seed || data.scenario !== scenario) { pump(); return; }
-      if (data.earth) {
-        earth = new DataView(data.earth);
-        earthHash = data.earthHash;
-      }
-      frame = parseFrame(data.frame, data.seed, data.scenario);
-      ui["clear-fork"].disabled = false;
-      render();
-      if (saveAvailable && data.action === "restore") ui.status.textContent = "Progress is saved in this browser.";
-      if (data.datasetChanged) ui.status.textContent = "A new Earth dataset is loaded. This experiment starts from its current baseline.";
-      if (saveAvailable && data.action === "fork") ui.status.textContent = "Fork created. Play or advance to compare what happens next.";
-      if (saveAvailable && data.action === "clear") ui.status.textContent = "Fork removed. You can run a new experiment.";
-      if (data.action === "fork") ui.step.focus({preventScroll: true});
-      if (data.action === "clear") ui.fork.focus({preventScroll: true});
-      clearTimeout(storageTimer);
-      storageTimer = setTimeout(save, data.action === "seek" ? 150 : 0);
-      pump();
-    };
-    send(preset);
-  } catch (error) {
-    fail(error.message);
+  function startSandbox() {
+    if (worker || unavailable) return;
+    try {
+      const source = byId("wingbeat-worker").textContent;
+      const url = URL.createObjectURL(new Blob([source], {type: "text/javascript"}));
+      worker = new Worker(url);
+      URL.revokeObjectURL(url);
+      worker.onerror = error => fail(error.message || "The browser blocked the simulation worker.");
+      worker.onmessage = ({data}) => {
+        if (data.error) { fail(data.error); return; }
+        busy = false;
+        if (data.seed !== seed || data.scenario !== scenario) { pump(); return; }
+        if (data.earth) {
+          earth = new DataView(data.earth);
+          earthHash = data.earthHash;
+        }
+        frame = parseFrame(data.frame, data.seed, data.scenario);
+        ui["clear-fork"].disabled = false;
+        render();
+        if (saveAvailable && data.action === "restore") ui.status.textContent = "Progress is saved in this browser.";
+        if (data.datasetChanged) ui.status.textContent = "A new Earth dataset is loaded. This experiment starts from its current baseline.";
+        if (saveAvailable && data.action === "fork") ui.status.textContent = "Fork created. Play or advance to compare what happens next.";
+        if (saveAvailable && data.action === "clear") ui.status.textContent = "Fork removed. You can run a new experiment.";
+        if (data.action === "fork") ui.step.focus({preventScroll: true});
+        if (data.action === "clear") ui.fork.focus({preventScroll: true});
+        clearTimeout(storageTimer);
+        storageTimer = setTimeout(save, data.action === "seek" ? 150 : 0);
+        pump();
+      };
+      send(preset);
+    } catch (error) {
+      fail(error.message);
+    }
   }
+  window.addEventListener("wingbeat:view", ({detail}) => detail === "sandbox" ? startSandbox() : pause());
 
   ui.time.addEventListener("input", () => {
     pause();

@@ -1,0 +1,113 @@
+body[data-wingbeat-view="drought"] { background: #0d1517; }
+body[data-wingbeat-view="drought"] .shell { width: min(100rem, 100% - 3.25rem); }
+.drought-mode-nav { margin-inline-start: auto; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.drought-workspace {
+  --drought-line: #303c3c; --drought-bg: #141f21; --drought-cyan: #9adde0;
+  --drought-cream: #ebd9a6; --drought-muted: #bbc5bc;
+  padding-bottom: 2.25rem;
+}
+.drought-workspace .card { background: var(--drought-bg); border-color: var(--drought-line); }
+.drought-intro {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  margin: 1.7rem 0 1.25rem;
+}
+.drought-intro h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); font-weight: 710; }
+.drought-intro p:last-child { margin-top: .45rem; color: var(--drought-muted); }
+.drought-intro .drought-period {
+  color: var(--drought-cyan); font: .83rem var(--mono); margin-bottom: .48rem;
+}
+.drought-toolbar, .drought-legend-row, .drought-timeline-head, .drought-fork-controls,
+.drought-section-heading {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem .95rem;
+}
+.drought-toolbar { padding: .62rem .75rem; }
+.drought-view-tools, .drought-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.drought-workspace select {
+  appearance: none; color: var(--text); background: #192a2c;
+  border: 1px solid #496364; border-radius: .42rem; font: 600 .88rem system-ui;
+  min-height: 2.4rem; padding: .4rem 1.85rem .4rem .6rem;
+  background-image: linear-gradient(45deg, transparent 50%, #c4cfca 50%), linear-gradient(135deg, #c4cfca 50%, transparent 50%);
+  background-position: calc(100% - 14px) 1.03rem, calc(100% - 10px) 1.03rem;
+  background-size: 4px 4px; background-repeat: no-repeat;
+}
+.drought-map-card { overflow: hidden; }
+.drought-stage {
+  height: clamp(29rem, 65vh, 50rem); position: relative; background: #10191e;
+  border-block: 1px solid #384445; isolation: isolate;
+}
+#drought-map { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#drought-map:active { cursor: grabbing; }
+#drought-map:focus-visible { outline-offset: -3px; }
+.drought-map-tools { display: grid; gap: .24rem; position: absolute; right: .7rem; bottom: .72rem; z-index: 4; }
+.drought-map-tools button { min-width: 2.8rem; padding-inline: .36rem; background: #101b20eb; }
+.drought-map-key {
+  position: absolute; inset: .68rem .72rem auto; display: flex; justify-content: space-between; gap: .4rem;
+  pointer-events: none; z-index: 2;
+}
+.drought-map-key span {
+  max-width: 52%; color: var(--drought-cream); background: #111a1de8;
+  border: 1px solid #51615d; border-radius: .35rem; padding: .32rem .55rem; font: 600 .84rem var(--mono);
+}
+.drought-map-key span:nth-child(2) { color: var(--drought-cyan); text-align: right; }
+.drought-divider { position: absolute; inset: 0 auto 0 var(--wipe-at, 50%); width: 2px; transform: translateX(-50%); background: #f4eed6; pointer-events: none; z-index: 3; }
+.drought-scale {
+  position: absolute; bottom: .78rem; left: .72rem; color: #f3f5ea; text-align: center;
+  width: var(--scale-width, 80px); border-bottom: 2px solid #f3f5ea; background: #111a1dbc;
+  font: .78rem var(--mono); text-shadow: 0 1px 2px #0a1114; pointer-events: none;
+}
+.drought-legend-row { min-height: 3.15rem; padding: .54rem .75rem; font-size: .84rem; color: var(--drought-muted); }
+.drought-legend, .drought-legend > span { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.drought-legend .drought-ramp { display: inline-block; height: .56rem; width: 5.6rem; border-radius: .16rem; border: 1px solid #edeade47; }
+.drought-legend .drought-swatch { width: .62rem; height: .62rem; border-radius: .12rem; }
+#drought-divider-control { display: flex; align-items: center; gap: .45rem; }
+#drought-swipe { width: 7rem; }
+.drought-map-card.expanded {
+  position: fixed; inset: .5rem; z-index: 40; display: flex; flex-direction: column;
+  box-shadow: 0 0 0 20px #0b1318; overflow: auto;
+}
+.drought-map-card.expanded .drought-stage { flex: 1; min-height: 19rem; }
+.drought-map-card.expanded .drought-toolbar, .drought-map-card.expanded .drought-legend-row { flex-shrink: 0; }
+body.drought-full-map { overflow: hidden; }
+.drought-timeline, .drought-insights { margin-top: 1rem; }
+.drought-timeline { padding: .8rem .86rem .62rem; }
+.drought-date-group { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.drought-date-group label { font-weight: 650; }
+#drought-date { color: var(--drought-cyan); font: .88rem var(--mono); }
+#drought-day { width: 100%; margin: .65rem 0 0; }
+.drought-dates {
+  display: flex; justify-content: space-between; color: var(--drought-muted); margin: .1rem .2rem .6rem;
+  font: .77rem var(--mono);
+}
+.drought-fork-controls { border-top: 1px solid var(--drought-line); padding-top: .65rem; }
+.drought-fork-controls p, .drought-fork-controls label, .drought-notice { color: var(--drought-muted); font-size: .875rem; }
+.drought-notice:not(:empty) { margin-top: .5rem; }
+.drought-insights { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; }
+.drought-insights article, .drought-insights aside { padding: .78rem .86rem; }
+.drought-section-heading { align-items: center; }
+.drought-section-heading p, .drought-chart-values { color: var(--drought-muted); font-size: .85rem; }
+#drought-chart { display: block; width: 100%; height: 10rem; margin: .42rem 0 .3rem; }
+.drought-cell-table { width: 100%; margin-top: .5rem; border-collapse: collapse; font-size: .84rem; }
+.drought-cell-table :is(th, td) { padding: .36rem .23rem; border-top: 1px solid var(--drought-line); }
+.drought-cell-table th { text-align: left; font-weight: 500; color: var(--drought-muted); }
+.drought-cell-table td, .drought-cell-table thead th:not(:first-child) { text-align: right; }
+.drought-cell-table tbody td { font-family: var(--mono); white-space: nowrap; }
+.drought-sources { margin: 1rem 0; color: var(--drought-muted); font-size: .88rem; }
+.drought-sources summary, .drought-sources a { color: var(--drought-cyan); }
+.drought-sources p { max-width: 82ch; margin-top: .55rem; }
+@media (max-width: 54rem) {
+  body[data-wingbeat-view="drought"] .shell { width: calc(100% - 1.3rem); }
+  .drought-stage { height: clamp(26rem, 58vh, 36rem); }
+  .drought-insights { grid-template-columns: 1fr; }
+}
+@media (max-width: 39rem) {
+  .drought-stage { height: clamp(24rem, 57vh, 32rem); }
+  .drought-intro { margin-top: 1.2rem; }
+  .drought-toolbar .layers { flex-wrap: wrap; }
+  .drought-mode-nav { margin-inline-start: 0; }
+  .drought-workspace .drought-map-tools { right: .42rem; bottom: .5rem; }
+  .drought-map-card.expanded { inset: .22rem; }
+}

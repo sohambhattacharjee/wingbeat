@@ -37,6 +37,32 @@ for (const scenario of ['procedural', 'earth']) {
   console.log('Native and WebAssembly match for 48 ' + scenario + ' branch states across 3 seeds.');
 }
 
+const atlas = JSON.parse(await readFile(new URL('../data/drought/map-v1.json', import.meta.url), 'utf8'));
+const archive = await readFile(new URL('../data/drought/monitor-v1.bin', import.meta.url));
+assert.equal(archive.length, atlas.width * atlas.height * atlas.monitorDates.length);
+assert.equal(atlas.days, 214);
+assert.equal(atlas.monitorDates[0], 2);
+assert.equal(atlas.monitorDates.at(-1), 212);
+assert.ok(atlas.cities.some(city => city[0] === 'Wichita'));
+assert.ok(atlas.states.length > 10 && atlas.rivers.length > 10);
+wasm.wing_drought_reset();
+assert.equal(wasm.wing_drought_fork(129, 14), 1);
+const droughtHash = (day, alternate) => BigInt.asUintN(64, wasm.wing_drought_hash(day, alternate))
+  .toString(16).padStart(16, '0');
+for (const day of [0, 129, 130, 138, 142, 143, 144, 157, 158, 213]) {
+  const result = spawnSync(cli, ['--drought', String(day), '129', '14'], {encoding: 'utf8'});
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr);
+  const nativeHashes = result.stdout.trim().split('\n').map(line => line.split(' ')[2]);
+  assert.deepEqual([droughtHash(day, 0), droughtHash(day, 1)], nativeHashes, 'drought day ' + day);
+}
+const frameStart = wasm.wing_drought_frame(142);
+const droughtFrame = new DataView(wasm.memory.buffer, frameStart, wasm.wing_frame_len());
+assert.equal(droughtFrame.byteLength, 6 + atlas.width * atlas.height * 14 + atlas.days * 12);
+assert.equal(droughtFrame.getUint16(0, true), 142);
+assert.equal(droughtFrame.getUint16(2, true), 129);
+console.log('Native and WebAssembly match for 20 drought branch states across the 2012 fork.');
+
 wasm.wing_reset(42, 0);
 wasm.wing_seek(183);
 wasm.wing_fork(-9);

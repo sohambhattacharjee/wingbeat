@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1318">
   <title>Wingbeat · Evolution Sandbox</title>
-  <style>/* WINGBEAT_STYLES */</style>
+  <style>/* WINGBEAT_STYLES */
+  /* WINGBEAT_DROUGHT_STYLES */</style>
 </head>
 <body>
   <div class="shell">
@@ -14,14 +15,19 @@
         <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span>Wingbeat</span>
       </div>
-      <form id="seed-form" class="seed-form">
+      <nav class="layers drought-mode-nav" aria-label="Wingbeat workspaces">
+        <button type="button" data-wingbeat-view="drought" aria-pressed="true">2012 Drought</button>
+        <button type="button" data-wingbeat-view="sandbox" aria-pressed="false">Ecosystem Sandbox</button>
+      </nav>
+      <form id="seed-form" class="seed-form" hidden>
         <label for="seed">World seed</label>
         <input id="seed" type="number" min="0" max="4294967295" value="42" required>
         <button type="submit">New world</button>
       </form>
     </header>
 
-    <main>
+    /* WINGBEAT_DROUGHT_WORKSPACE */
+    <main id="sandbox-workspace" hidden>
       <section class="intro" aria-labelledby="intro-title">
         <div>
           <h1 id="intro-title">A forkable evolution sandbox</h1>
@@ -127,6 +133,12 @@
     </main>
   </div>
   <script id="wingbeat-worker" type="text/plain">/* WINGBEAT_WORKER */</script>
+  <script id="drought-geometry" type="application/json">/* WINGBEAT_DROUGHT_MAP */</script>
+  <script id="drought-monitor-data" type="text/plain">/* WINGBEAT_DROUGHT_MONITOR */</script>
+  <script id="drought-relief-data" type="text/plain">/* WINGBEAT_DROUGHT_RELIEF */</script>
   <script>/* WINGBEAT_UI */</script>
+  <script>/* WINGBEAT_DROUGHT_RENDERER */</script>
+  <script>/* WINGBEAT_DROUGHT_UI */</script>
+  <script>/* WINGBEAT_APP */</script>
 </body>
 </html>
