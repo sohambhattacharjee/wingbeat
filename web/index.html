@@ -27,12 +27,29 @@
           <h1 id="intro-title">A forkable evolution sandbox</h1>
           <p>Rewind a living world, introduce a cold snap, and watch its two histories unfold.</p>
         </div>
+        <div class="layers" role="group" aria-label="World scenario">
+          <button type="button" data-scenario="procedural" aria-pressed="true">Procedural</button>
+          <button type="button" data-scenario="earth" aria-pressed="false">Earth · Great Plains</button>
+        </div>
+      </section>
+      <div class="map-controls">
         <div class="layers" role="group" aria-label="Map overlay">
           <button type="button" data-layer="ecosystem" aria-pressed="true">Ecosystem</button>
           <button type="button" data-layer="temperature" aria-pressed="false">Temperature</button>
-          <button type="button" data-layer="resources" aria-pressed="false">Resources</button>
+          <button type="button" data-layer="resources" aria-pressed="false">Food</button>
+          <button type="button" data-layer="rain" data-earth hidden aria-pressed="false">Rainfall</button>
+          <button type="button" data-layer="water" data-earth hidden aria-pressed="false">Lakes</button>
+          <button type="button" data-layer="people" data-earth hidden aria-pressed="false">People</button>
+          <button type="button" data-layer="plants" data-earth hidden aria-pressed="false">Plant records</button>
+          <button type="button" data-layer="animals" data-earth hidden aria-pressed="false">Animal records</button>
         </div>
-      </section>
+        <p id="earth-notes" hidden>Earth uses 1991–2020 climate normals, estimated 2020 population, and sampled species observations. The fork applies cooling inside the outlined Great Plains region.</p>
+        <details id="earth-sources" hidden>
+          <summary>Earth data sources</summary>
+          <p>Geometry by <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Climate by <a href="https://psl.noaa.gov/">NOAA PSL, Boulder, Colorado, USA</a>. Population based on <a href="https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php">European Commission JRC GHS-POP R2023A</a>, aggregated by Wingbeat under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Species observations via <a href="https://www.gbif.org/">GBIF</a>.</p>
+        </details>
+        <button type="button" id="focus-region" hidden aria-pressed="false">Focus Great Plains</button>
+      </div>
 
       <section class="worlds" aria-label="World comparison">
         <article class="card world baseline">
@@ -44,7 +61,7 @@
             <canvas id="reference-map" aria-label="Baseline world map. Select a location to inspect an organism." tabindex="0" role="button" width="480" height="320"></canvas>
           </div>
           <div class="world-stats">
-            <div><span>Population</span><strong id="reference-population">—</strong></div>
+            <div><span data-pop-caption>Population</span><strong id="reference-population">—</strong></div>
             <div><span>Mean cold tolerance</span><strong id="reference-tolerance">—</strong></div>
           </div>
         </article>
@@ -62,7 +79,7 @@
             </div>
           </div>
           <div class="world-stats">
-            <div><span>Population</span><strong id="alternate-population">—</strong></div>
+            <div><span data-pop-caption>Population</span><strong id="alternate-population">—</strong></div>
             <div><span>Mean cold tolerance</span><strong id="alternate-tolerance">—</strong></div>
           </div>
         </article>
@@ -82,7 +99,7 @@
         <input id="time" type="range" min="0" max="240" value="240" aria-label="View tick" disabled>
         <div class="ticks"><span>0</span><span id="fork-marker" hidden></span><span id="tip-label">240</span></div>
         <div class="experiment">
-          <div class="cooling"><label for="cooling">Cold snap</label><output for="cooling" id="cooling-out">−9 °C</output><input type="range" id="cooling" min="2" max="16" value="9"><span>160 ticks</span></div>
+          <div class="cooling"><label for="cooling">Cold snap</label><output for="cooling" id="cooling-out">−9 °C</output><input type="range" id="cooling" min="2" max="16" value="9"><span id="cooling-duration">160 ticks</span></div>
           <div class="experiment-actions"><button type="button" id="clear-fork" hidden>Remove fork</button><button type="button" id="fork" class="primary" disabled>Fork at tick 240</button></div>
         </div>
       </section>
@@ -90,7 +107,7 @@
       <section class="insights">
         <article class="card history">
           <div class="history-header">
-            <h2>History</h2>
+            <h2 id="history-title">History</h2>
             <div class="layers" role="group" aria-label="History metric">
               <button type="button" data-metric="population" aria-pressed="true">Population</button>
               <button type="button" data-metric="tolerance" aria-pressed="false">Cold tolerance</button>
@@ -100,9 +117,10 @@
           <p id="difference" class="difference" hidden></p>
         </article>
         <aside class="card inspector">
-          <h2>Organism inspector</h2>
+          <h2 id="inspector-title">Organism inspector</h2>
           <p id="inspect-hint">Select a point on a world map to inspect a nearby organism.</p>
           <dl id="organism-detail" hidden></dl>
+          <dl id="earth-cell-detail" hidden></dl>
         </aside>
       </section>
       <p id="status" class="status" role="status">Loading simulation…</p>

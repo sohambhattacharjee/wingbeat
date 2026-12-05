@@ -17,6 +17,12 @@ Download the **Wingbeat-browser** artifact from a [successful CI run](https://gi
 
 The baseline and alternate share the completed state at the fork tick. The cooler branch’s 160-tick intervention begins on the following tick. The timeline keeps the experiment’s recorded history available for scrubbing. The browser stores one experiment per origin and replays it on reload. **New world** starts a fresh experiment from a seed.
 
+### Earth mode
+
+Choose **Earth · Great Plains** to load real coastlines, seasonal air-temperature normals, estimated 2020 human population, rainfall, lakes, and sampled plant and animal observations. Select **Focus Great Plains** to zoom both maps. With seed **42**, rewind to **tick 12** in March, fork at **−9 °C**, and advance **+ 20 ticks**. At tick 32, the experiment has **23 digital organisms in the baseline** and **14 in the cooled region**. Earth mode cools the outlined region for 30 ticks. The globe remains available for inspecting the source layers. Click a grid cell to read its mapped values.
+
+Earth’s people and biodiversity overlays represent gridded census estimates and sampled observations. The experiment’s organisms and its response to cooling use Wingbeat’s simple simulation rules. See the [Earth dataset sources, transformations, and licenses](data/README.md).
+
 ## Build and run locally
 
 Install [Rust via rustup](https://rust-lang.org/tools/install/) and Python 3. The checked-in toolchain file selects the Rust version, components, and WebAssembly target. Node.js is needed for the native-to-WebAssembly verification.
@@ -39,6 +45,12 @@ cargo run --locked --release --bin wingbeat-cli -- 42 21 1 -9
 
 The arguments are seed, end tick, fork tick, and cooling in degrees Celsius. Provide just the seed and end tick to run a baseline. Each output line contains the branch name, tick, state hash, organism count, and sum of cold-tolerance scores.
 
+The Earth experiment uses the same arguments with `--earth`. Its population and tolerance columns refer to the Great Plains.
+
+```sh
+cargo run --locked --release --bin wingbeat-cli -- --earth 42 32 12 -9
+```
+
 ## How it works
 
 | Component | Role |
@@ -46,16 +58,17 @@ The arguments are seed, end tick, fork tick, and cooling in degrees Celsius. Pro
 | [`src/lib.rs`](src/lib.rs) | World generation, organism rules, checkpointing, branch replay, and history metrics |
 | [`src/main.rs`](src/main.rs) | Native CLI for reproducible experiments and state hashes |
 | [`src/wasm.rs`](src/wasm.rs) | Interface between the Rust engine and the browser Worker |
+| [`src/earth.rs`](src/earth.rs) and [`data/`](data/) | Versioned Earth layers, seasonal lookup, and regional intervention bounds |
 | [`web/`](web/) | Worker, Canvas renderer, interactive timeline, charts, and browser saves |
 | [`scripts/`](scripts/) | Standalone HTML packaging and native-to-WebAssembly verification |
 
 Simulation updates use integer arithmetic, a seeded random number generator, and a stable entity order. The timeline records checkpoints every 80 ticks. Seeking restores a checkpoint and replays to the requested tick. Forking copies the selected state, including the random generator, and starts a new timeline with its own recorded climate intervention.
 
-The browser save stores the seed, fork settings, and timeline positions. It reconstructs the experiment with the same version of the simulation rules. The engine runs in a Web Worker, and the browser renders its streamed frames. The simulation supports a 96 × 64 grid, up to 2,000 living organisms per branch, and up to 5,000 ticks. Results describe a simplified artificial-life model.
+The browser save stores the seed, fork settings, and timeline positions for each scenario. Earth saves also record a fingerprint of the data pack. The engine runs in a Web Worker, and the browser renders its streamed frames. The simulation supports a 96 × 64 grid, up to 2,000 living organisms per branch, and up to 5,000 ticks. Results describe a simplified artificial-life model.
 
 ## Verification and contributions
 
-GitHub Actions runs Rust formatting, tests, and Clippy. It also builds the CLI and WebAssembly, then checks 48 branch states across three seeds, including separate control runs. To run the same checks locally:
+GitHub Actions runs Rust formatting, tests, and Clippy. It also builds the CLI and WebAssembly, then checks 96 branch states across three seeds and two scenarios, including separate control runs. To run the same checks locally:
 
 ```sh
 cargo fmt --all -- --check
@@ -73,14 +86,7 @@ Open a pull request against `main`. For a simulation change, include a seed, rel
 
 ## Roadmap
 
-The next milestone is an Earth scenario with a global map and one playable regional experiment. The initial dataset plan covers:
-
-- Real coastlines and land areas from [Natural Earth](https://www.naturalearthdata.com/downloads/110m-physical-vectors/).
-- Monthly land temperatures from [Copernicus ERA5-Land](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means).
-- Surface water, cropland, and vegetation productivity from [JRC Global Surface Water](https://global-surface-water.appspot.com/), [ESA WorldCover](https://esa-worldcover.org/en/about/about), and [NASA MODIS](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/MOD17A3HGF).
-- Gridded human population estimates and representative plant and animal samples from [GHSL](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) and sources such as [GBIF](https://training.gbif.org/en/intro-to-gbif/data-access).
-
-Earth scenarios will record each source, date range, license, and dataset version. The first experiment will use a regional cold snap to compare simulated vegetation and sampled animal groups from a common real-world baseline.
+The next Earth milestone is to add cropland and vegetation productivity to the resource model, then model separate plant and animal populations in regional experiments. Candidate resource sources include [ESA WorldCover](https://esa-worldcover.org/en/about/about) and [NASA MODIS productivity](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/MOD17A3HGF).
 
 ## License
 

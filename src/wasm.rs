@@ -1,4 +1,4 @@
-use crate::Experiment;
+use crate::{Experiment, Scenario, earth};
 use std::cell::RefCell;
 
 thread_local! {
@@ -7,8 +7,28 @@ thread_local! {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn wing_reset(seed: u32) {
-    ENGINE.with_borrow_mut(|engine| *engine = Some(Experiment::new(seed)));
+pub extern "C" fn wing_reset(seed: u32, scenario: u32) {
+    let scenario = if scenario == 1 {
+        Scenario::Earth
+    } else {
+        Scenario::Procedural
+    };
+    ENGINE.with_borrow_mut(|engine| *engine = Some(Experiment::with_scenario(seed, scenario)));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_earth_data() -> *const u8 {
+    earth::DATA.as_ptr()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_earth_len() -> usize {
+    earth::DATA.len()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wing_earth_hash() -> u64 {
+    earth::fingerprint()
 }
 
 #[unsafe(no_mangle)]

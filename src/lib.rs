@@ -1,3 +1,5 @@
+mod earth;
+
 pub const WIDTH: u16 = 96;
 pub const HEIGHT: u16 = 64;
 pub const MAX_TICK: u16 = 5_000;
@@ -6,6 +8,35 @@ pub const DEFAULT_SEED: u32 = 42;
 const CHECKPOINT_INTERVAL: u16 = 80;
 const MAX_ORGANISMS: usize = 2_000;
 const SEA_LEVEL: u8 = 101;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scenario {
+    Procedural,
+    Earth,
+}
+
+impl Scenario {
+    fn cooling_ticks(self) -> u16 {
+        match self {
+            Self::Procedural => COOLING_TICKS,
+            Self::Earth => earth::COOLING_TICKS,
+        }
+    }
+
+    fn temperature(self, cell: &Cell, position: u16, tick: u16, cooling: i8) -> i8 {
+        match self {
+            Self::Procedural => cell.temperature(cooling),
+            Self::Earth => {
+                let normal = earth::normal(position, earth::month(tick));
+                if normal == i8::MIN || !earth::great_plains(position) {
+                    normal
+                } else {
+                    normal + cooling
+                }
+            }
+        }
+    }
+}
 
 #[derive(Clone)]
 struct Random(u64);
@@ -78,12 +109,70 @@ pub struct World {
     pub cells: Vec<Cell>,
     pub organisms: Vec<Organism>,
     pub cooling: i8,
+    scenario: Scenario,
     random: Random,
     next_id: u32,
 }
 
 impl World {
     pub fn new(seed: u32) -> Self {
+        Self::with_scenario(seed, Scenario::Procedural)
+    }
+
+    fn with_scenario(seed: u32, scenario: Scenario) -> Self {
+        let cells = match scenario {
+            Scenario::Procedural => Self::procedural_cells(seed),
+            Scenario::Earth => earth::cells(),
+        };
+        let habitat: Vec<u16> = cells
+            .iter()
+            .enumerate()
+            .filter(|(_, cell)| cell.is_land())
+            .map(|(position, _)| position as u16)
+            .collect();
+        let regional_sample: Vec<u16> = if scenario == Scenario::Earth {
+            habitat
+                .iter()
+                .copied()
+                .filter(|&position| earth::great_plains(position) && earth::sampled_fauna(position))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let mut random = Random(u64::from(seed));
+        let initial_count = (habitat.len() as u32).min(410);
+        let organisms = (0..initial_count)
+            .map(|id| {
+                let candidates = if id < 42 && !regional_sample.is_empty() {
+                    &regional_sample
+                } else {
+                    &habitat
+                };
+                let position = candidates[random.next(candidates.len() as u32) as usize];
+                let initial_tolerance = if scenario == Scenario::Earth { 8 } else { 2 };
+                Organism {
+                    id: id + 1,
+                    parent: 0,
+                    position,
+                    tolerance: initial_tolerance + random.next(11) as u8,
+                    energy: (24 + random.next(27)) as u8,
+                    age: random.next(28) as u16,
+                    lifespan: (58 + random.next(42)) as u16,
+                }
+            })
+            .collect();
+        Self {
+            tick: 0,
+            cells,
+            organisms,
+            cooling: 0,
+            scenario,
+            random,
+            next_id: initial_count + 1,
+        }
+    }
+
+    fn procedural_cells(seed: u32) -> Vec<Cell> {
         let map_seed = u64::from(seed).wrapping_add(0xffff_ffff);
         let mut cells = Vec::with_capacity(usize::from(WIDTH * HEIGHT));
         for y in 0..HEIGHT {
@@ -109,59 +198,44 @@ impl World {
                 });
             }
         }
-        let habitat: Vec<u16> = cells
-            .iter()
-            .enumerate()
-            .filter(|(_, cell)| cell.is_land())
-            .map(|(position, _)| position as u16)
-            .collect();
-        let mut random = Random(u64::from(seed));
-        let size = u32::try_from(habitat.len()).unwrap_or(0);
-        let initial_count = size.min(410);
-        let organisms = (0..initial_count)
-            .map(|id| Organism {
-                id: id + 1,
-                parent: 0,
-                position: habitat[random.next(size) as usize],
-                tolerance: (2 + random.next(11)) as u8,
-                energy: (24 + random.next(27)) as u8,
-                age: random.next(28) as u16,
-                lifespan: (58 + random.next(42)) as u16,
-            })
-            .collect();
-        Self {
-            tick: 0,
-            cells,
-            organisms,
-            cooling: 0,
-            random,
-            next_id: initial_count + 1,
-        }
+        cells
     }
 
     pub fn step(&mut self) {
         self.tick += 1;
-        if self.tick.is_multiple_of(3) {
+        if self.scenario == Scenario::Earth {
+            for cell in &mut self.cells {
+                cell.resource = (cell.resource + cell.capacity / 8).min(cell.capacity);
+            }
+        } else if self.tick.is_multiple_of(3) {
             for cell in &mut self.cells {
                 cell.resource = (cell.resource + 1).min(cell.capacity);
             }
         }
         let mut births = Vec::new();
+        let temperature = |cell: &Cell, position| {
+            self.scenario
+                .temperature(cell, position, self.tick, self.cooling)
+        };
         for organism in &mut self.organisms {
-            let next = nearby(organism.position, self.random.next(9));
+            let next = nearby(organism.position, self.random.next(9), self.scenario);
             let candidate = &self.cells[usize::from(next)];
             let current = &self.cells[usize::from(organism.position)];
-            let score = |cell: &Cell| {
+            let score = |cell: &Cell, position| {
                 i16::from(cell.resource.min(24))
-                    - 4 * i16::from(stress(cell, self.cooling, organism.tolerance))
+                    - 4 * i16::from(stress(temperature(cell, position), organism.tolerance))
             };
-            if candidate.is_land() && score(candidate) + 3 >= score(current) {
+            if candidate.is_land()
+                && score(candidate, next) + 3 >= score(current, organism.position)
+            {
                 organism.position = next;
             }
             let patch = &mut self.cells[usize::from(organism.position)];
             let food = patch.resource.min(7);
             patch.resource -= food;
-            let cost = 4 + organism.tolerance / 6 + stress(patch, self.cooling, organism.tolerance);
+            let cost = 4
+                + organism.tolerance / 6
+                + stress(temperature(patch, organism.position), organism.tolerance);
             organism.energy = (organism.energy + food).saturating_sub(cost).min(75);
             organism.age += 1;
 
@@ -195,10 +269,17 @@ impl World {
     }
 
     pub fn stats(&self) -> Stats {
-        Stats {
-            population: self.organisms.len() as u16,
-            tolerance_sum: self.organisms.iter().map(|o| u32::from(o.tolerance)).sum(),
+        let mut stats = Stats {
+            population: 0,
+            tolerance_sum: 0,
+        };
+        for organism in &self.organisms {
+            if self.scenario == Scenario::Procedural || earth::great_plains(organism.position) {
+                stats.population += 1;
+                stats.tolerance_sum += u32::from(organism.tolerance);
+            }
         }
+        stats
     }
 
     pub fn state_hash(&self) -> u64 {
@@ -212,6 +293,9 @@ impl World {
         add(&self.random.0.to_le_bytes());
         add(&self.next_id.to_le_bytes());
         add(&self.cooling.to_le_bytes());
+        if self.scenario == Scenario::Earth {
+            add(&earth::fingerprint().to_le_bytes());
+        }
         for cell in &self.cells {
             add(&[
                 cell.elevation,
@@ -232,16 +316,20 @@ impl World {
     }
 }
 
-fn nearby(position: u16, direction: u32) -> u16 {
+fn nearby(position: u16, direction: u32, scenario: Scenario) -> u16 {
     let x = i32::from(position % WIDTH);
     let y = i32::from(position / WIDTH);
-    let nx = (x + (direction % 3) as i32 - 1).clamp(0, i32::from(WIDTH) - 1);
+    let nx = x + (direction % 3) as i32 - 1;
+    let nx = match scenario {
+        Scenario::Procedural => nx.clamp(0, i32::from(WIDTH) - 1),
+        Scenario::Earth => nx.rem_euclid(i32::from(WIDTH)),
+    };
     let ny = (y + (direction / 3) as i32 - 1).clamp(0, i32::from(HEIGHT) - 1);
     ny as u16 * WIDTH + nx as u16
 }
 
-fn stress(cell: &Cell, cooling: i8, tolerance: u8) -> u8 {
-    ((17 - tolerance as i8 - cell.temperature(cooling)).max(0) / 2) as u8
+fn stress(temperature: i8, tolerance: u8) -> u8 {
+    ((17 - i16::from(tolerance) - i16::from(temperature)).max(0) / 2) as u8
 }
 
 struct Timeline {
@@ -274,7 +362,7 @@ impl Timeline {
     }
 
     fn step(world: &mut World, start: u16, cooling: i8) {
-        world.cooling = if world.tick < start + COOLING_TICKS {
+        world.cooling = if world.tick < start + world.scenario.cooling_ticks() {
             cooling
         } else {
             0
@@ -305,8 +393,12 @@ pub struct Experiment {
 
 impl Experiment {
     pub fn new(seed: u32) -> Self {
+        Self::with_scenario(seed, Scenario::Procedural)
+    }
+
+    pub fn with_scenario(seed: u32, scenario: Scenario) -> Self {
         Self {
-            reference: Timeline::new(World::new(seed), 0),
+            reference: Timeline::new(World::with_scenario(seed, scenario), 0),
             fork: None,
             view: 0,
         }
@@ -386,6 +478,7 @@ impl Experiment {
         ] {
             bytes.extend(value.to_le_bytes());
         }
+        bytes.extend(self.reference.head.scenario.cooling_ticks().to_le_bytes());
         bytes.push(self.fork.as_ref().map_or(0, |fork| fork.cooling) as u8);
         let reference = self.reference();
         let alternate = self.alternate();
@@ -415,12 +508,17 @@ impl Experiment {
 fn write_world(bytes: &mut Vec<u8>, world: &World) {
     bytes.push(world.cooling as u8);
     bytes.extend((world.organisms.len() as u16).to_le_bytes());
-    for cell in &world.cells {
+    let stats = world.stats();
+    bytes.extend(stats.population.to_le_bytes());
+    bytes.extend((stats.tolerance_sum as u16).to_le_bytes());
+    for (index, cell) in world.cells.iter().enumerate() {
         bytes.extend([
             cell.elevation,
             cell.resource,
             cell.capacity,
-            cell.temperature(world.cooling) as u8,
+            world
+                .scenario
+                .temperature(cell, index as u16, world.tick, world.cooling) as u8,
         ]);
     }
     for organism in &world.organisms {
@@ -531,5 +629,44 @@ mod tests {
         let mut frame = Vec::new();
         experiment.write_frame(&mut frame);
         assert!(!frame.is_empty());
+    }
+
+    #[test]
+    fn earth_fork_runs_a_regional_thirty_day_temperature_change() {
+        let mut experiment = Experiment::with_scenario(DEFAULT_SEED, Scenario::Earth);
+        experiment.seek(12);
+        experiment.fork(-9);
+        assert_eq!(
+            experiment.reference().state_hash(),
+            experiment.alternate().unwrap().state_hash()
+        );
+        let inside = 17 * WIDTH + 21;
+        let outside = 17 * WIDTH + 26;
+        for tick in [13, 42, 43, 91, 13] {
+            experiment.seek(tick);
+            let reference = experiment.reference();
+            let cooled = experiment.alternate().unwrap();
+            let temperature = |world: &World, position| {
+                world.scenario.temperature(
+                    &world.cells[usize::from(position)],
+                    position,
+                    tick,
+                    world.cooling,
+                )
+            };
+            assert_eq!(
+                temperature(&cooled, outside),
+                temperature(&reference, outside)
+            );
+            let delta = if tick <= 42 { -9 } else { 0 };
+            assert_eq!(
+                temperature(&cooled, inside),
+                temperature(&reference, inside) + delta
+            );
+        }
+        assert_ne!(
+            experiment.reference().stats(),
+            experiment.alternate().unwrap().stats()
+        );
     }
 }
