@@ -1,3 +1,4 @@
+pub mod drought;
 mod earth;
 
 pub const WIDTH: u16 = 96;

@@ -9,6 +9,20 @@
 
 Download the **Wingbeat-browser** artifact from a [successful CI run](https://github.com/sohambhattacharjee/wingbeat/actions/workflows/ci.yml?query=branch%3Amain), unzip it, and open `Wingbeat.html` in a modern desktop browser. GitHub may require sign-in to download workflow artifacts. The HTML embeds the simulation and its assets. It can also be served locally for consistent browser storage behavior.
 
+### Replay the 2012 Great Plains drought
+
+Open **2012 Drought** to explore April–October with actual daily gridded weather and archived U.S. Drought Monitor assessments. **Run the early-rain experiment** forks on August 8 and moves the August 23–September 5 rainfall forward by two weeks. The two windows exchange dates, preserving their combined rainfall within each affected cell. At August 21, mean modeled soil storage is **14.2%** in the recorded-weather branch and **17.1%** in the early-rain branch.
+
+- Expand the map, drag to pan, and scroll or use the zoom buttons. Cities, rivers, state boundaries, and terrain stay aligned with the weather grid. Click a spot or jump to a city to compare the two branches at the same cell.
+- Switch between soil moisture, vegetation, daily rainfall, and the archived **Drought Monitor**. Compare the modeled branches side by side, with the swipe divider, or on a change map.
+- Scrub the timeline or choose a custom fork date and a 7-, 14-, or 21-day rainfall shift. A fork needs enough remaining days for both rainfall windows.
+
+The two response layers are a simple, deterministic soil-water and vegetation model. The archived assessments provide historical context. The [drought data and model notes](data/drought/README.md) document the sources, assumptions, and reproducible build steps.
+
+### Explore a seeded ecosystem
+
+Choose **Ecosystem Sandbox** to run the procedural or Earth cold-snap experiment.
+
 1. Open the default world with seed **42**.
 2. Rewind from tick 240 to **tick 1**, leave the cold snap at **−9 °C**, and select **Fork at tick 1**.
 3. Advance **+ 20 ticks**. At tick 21, this scenario has **934 organisms in the baseline** and **630 in the cooled branch**.
@@ -39,6 +53,12 @@ Open <http://127.0.0.1:4173/>. The generated `dist/index.html` can also be copie
 
 ### Run the same simulation from the CLI
 
+The drought CLI takes zero-based days from April 1 and an optional fork day and rainfall shift. Its columns are branch, day, state hash, soil storage in tenths of a percent, vegetation index in tenths of a point, and daily rainfall in tenths of a millimetre.
+
+```sh
+cargo run --locked --release --bin wingbeat-cli -- --drought 142 129 14
+```
+
 ```sh
 cargo run --locked --release --bin wingbeat-cli -- 42 21 1 -9
 ```
@@ -59,6 +79,7 @@ cargo run --locked --release --bin wingbeat-cli -- --earth 42 32 12 -9
 | [`src/main.rs`](src/main.rs) | Native CLI for reproducible experiments and state hashes |
 | [`src/wasm.rs`](src/wasm.rs) | Interface between the Rust engine and the browser Worker |
 | [`src/earth.rs`](src/earth.rs) and [`data/`](data/) | Versioned Earth layers, seasonal lookup, and regional intervention bounds |
+| [`src/drought.rs`](src/drought.rs) and [`data/drought/`](data/drought/) | Daily drought replay, rainfall timing experiments, and regional map assets |
 | [`web/`](web/) | Worker, Canvas renderer, interactive timeline, charts, and browser saves |
 | [`scripts/`](scripts/) | Standalone HTML packaging and native-to-WebAssembly verification |
 
@@ -68,7 +89,7 @@ The browser save stores the seed, fork settings, and timeline positions for each
 
 ## Verification and contributions
 
-GitHub Actions runs Rust formatting, tests, and Clippy. It also builds the CLI and WebAssembly, then checks 96 branch states across three seeds and two scenarios, including separate control runs. To run the same checks locally:
+GitHub Actions runs Rust formatting, tests, and Clippy. It builds the CLI and WebAssembly, then compares 96 ecosystem branch states and 20 drought branch states across the two targets. To run the same checks locally:
 
 ```sh
 cargo fmt --all -- --check
@@ -77,8 +98,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D warnings
 cargo build --locked --release --bin wingbeat-cli
 cargo build --locked --release --lib --target wasm32-unknown-unknown
-node --check web/ui.js
-node --check web/worker.js
+for script in web/*.js; do node --check "$script" || exit; done
 node scripts/verify.mjs
 ```
 
