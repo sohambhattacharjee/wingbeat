@@ -42,6 +42,12 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(1.7rem, 4.6vw, 2.55rem); line-height: 1.12; letter-spacing: -.046em; }
 h2 { font-size: 1rem; letter-spacing: -.015em; }
 .intro p { color: var(--muted); margin-top: .65rem; }
+.map-controls { margin-bottom: 1rem; }
+#earth-notes { color: var(--muted); margin: .5rem 0 0; font-size: .875rem; }
+#earth-sources { margin-top: .35rem; color: var(--muted); font-size: .875rem; }
+#earth-sources summary { cursor: pointer; color: var(--blue); }
+#earth-sources a { color: var(--blue); }
+#focus-region { margin-top: .55rem; }
 .layers { display: flex; width: max-content; max-width: 100%; flex-wrap: wrap; gap: .22rem; padding: .22rem; background: #101b21; border: 1px solid var(--line); border-radius: .55rem; }
 .layers button { min-height: 2rem; padding: .35rem .67rem; border-color: transparent; background: transparent; color: var(--muted); }
 .layers button[aria-pressed="true"] { background: #263b3e; color: var(--text); }
@@ -55,6 +61,7 @@ h2 { font-size: 1rem; letter-spacing: -.015em; }
 .world-status { font: .81rem var(--mono); color: var(--muted); text-align: right; }
 .map-wrap { position: relative; isolation: isolate; background: #091a23; }
 .map-wrap canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; image-rendering: pixelated; cursor: crosshair; }
+.earth-active .map-wrap canvas { aspect-ratio: 2 / 1; }
 .map-wrap canvas:focus-visible { outline-offset: -4px; }
 .fork-placeholder {
   position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: .5rem;
@@ -91,6 +98,7 @@ input[type="range"] { accent-color: var(--green); cursor: pointer; }
 .difference { margin-top: .15rem; color: var(--muted); font-size: .875rem; }
 .inspector p { color: var(--muted); margin-top: .65rem; }
 .inspector dl { display: grid; grid-template-columns: 1fr auto; gap: .3rem .7rem; margin: .6rem 0 0; font-size: .875rem; }
+#earth-cell-detail { border-top: 1px solid var(--line); padding-top: .65rem; }
 .inspector dt { color: var(--muted); }
 .inspector dd { margin: 0; text-align: right; font-family: var(--mono); }
 .status { margin: .8rem 0 1.6rem; color: var(--muted); font-size: .875rem; }

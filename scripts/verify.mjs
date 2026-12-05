@@ -10,28 +10,34 @@ const { instance } = await WebAssembly.instantiate(await readFile(artifact));
 const wasm = instance.exports;
 const hash = branch => BigInt.asUintN(64, wasm.wing_hash(branch)).toString(16).padStart(16, '0');
 
-for (const seed of [42, 123456789, 4294967295]) {
-  wasm.wing_reset(seed);
-  wasm.wing_seek(183);
-  const forkState = hash(0);
-  wasm.wing_fork(-9);
-  assert.equal(hash(1), forkState);
-  wasm.wing_seek(1000);
-  for (const tick of [183, 184, 239, 342, 343, 344, 499, 1000]) {
-    const result = spawnSync(cli, [seed, tick, 183, -9].map(String), { encoding: 'utf8' });
-    if (result.error) throw result.error;
-    assert.equal(result.status, 0, result.stderr);
-    wasm.wing_seek(tick);
-    const nativeHashes = result.stdout.trim().split('\n').map(line => line.split(' ')[2]);
-    assert.deepEqual([hash(0), hash(1)], nativeHashes, 'seed ' + seed + ', tick ' + tick);
-    const baseline = spawnSync(cli, [seed, tick].map(String), { encoding: 'utf8' });
-    assert.equal(baseline.status, 0, baseline.stderr);
-    assert.equal(hash(0), baseline.stdout.trim().split(' ')[2]);
+for (const scenario of ['procedural', 'earth']) {
+  const isEarth = scenario === 'earth';
+  const start = isEarth ? 12 : 183;
+  const options = isEarth ? ['--earth'] : [];
+  const ticks = isEarth ? [12, 13, 25, 42, 43, 90, 499, 1000] : [183, 184, 239, 342, 343, 344, 499, 1000];
+  for (const seed of [42, 123456789, 4294967295]) {
+    wasm.wing_reset(seed, Number(isEarth));
+    wasm.wing_seek(start);
+    const forkState = hash(0);
+    wasm.wing_fork(-9);
+    assert.equal(hash(1), forkState);
+    wasm.wing_seek(1000);
+    for (const tick of ticks) {
+      const result = spawnSync(cli, [...options, seed, tick, start, -9].map(String), { encoding: 'utf8' });
+      if (result.error) throw result.error;
+      assert.equal(result.status, 0, result.stderr);
+      wasm.wing_seek(tick);
+      const nativeHashes = result.stdout.trim().split('\n').map(line => line.split(' ')[2]);
+      assert.deepEqual([hash(0), hash(1)], nativeHashes, scenario + ', seed ' + seed + ', tick ' + tick);
+      const baseline = spawnSync(cli, [...options, seed, tick].map(String), { encoding: 'utf8' });
+      assert.equal(baseline.status, 0, baseline.stderr);
+      assert.equal(hash(0), baseline.stdout.trim().split(' ')[2]);
+    }
   }
+  console.log('Native and WebAssembly match for 48 ' + scenario + ' branch states across 3 seeds.');
 }
-console.log('Native and WebAssembly match for 48 branch states across 3 seeds.');
 
-wasm.wing_reset(42);
+wasm.wing_reset(42, 0);
 wasm.wing_seek(183);
 wasm.wing_fork(-9);
 wasm.wing_seek(5000);

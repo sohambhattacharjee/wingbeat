@@ -1,10 +1,18 @@
 use std::process::ExitCode;
-use wingbeat::{DEFAULT_SEED, Experiment, MAX_TICK};
+use wingbeat::{DEFAULT_SEED, Experiment, MAX_TICK, Scenario};
 
 fn run() -> Result<(), String> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let scenario = if args.first().is_some_and(|arg| arg == "--earth") {
+        args.remove(0);
+        Scenario::Earth
+    } else {
+        Scenario::Procedural
+    };
     if args.len() > 4 || args.len() == 3 {
-        return Err("Usage: wingbeat-cli [seed] [end_tick] [fork_tick cooling_degrees]".into());
+        return Err(
+            "Usage: wingbeat-cli [--earth] [seed] [end_tick] [fork_tick cooling_degrees]".into(),
+        );
     }
     let seed = args
         .first()
@@ -16,7 +24,7 @@ fn run() -> Result<(), String> {
         .ok()
         .filter(|&tick| tick <= MAX_TICK)
         .ok_or("End tick must be between 0 and 5000.")?;
-    let mut experiment = Experiment::new(seed);
+    let mut experiment = Experiment::with_scenario(seed, scenario);
     if let Some(fork) = args.get(2) {
         let point = fork
             .parse::<u16>()
