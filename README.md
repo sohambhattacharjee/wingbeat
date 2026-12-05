@@ -1,0 +1,87 @@
+# Wingbeat
+
+[![CI](https://github.com/sohambhattacharjee/wingbeat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sohambhattacharjee/wingbeat/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**Wingbeat is a forkable evolution sandbox.** Rewind a digital ecosystem, introduce a change, and compare how two histories unfold from the same starting point. A single Rust simulation core powers the native command-line tool and the browser demo through WebAssembly.
+
+## Try the browser demo
+
+Download the **Wingbeat-browser** artifact from a [successful CI run](https://github.com/sohambhattacharjee/wingbeat/actions/workflows/ci.yml?query=branch%3Amain), unzip it, and open `Wingbeat.html` in a modern desktop browser. GitHub may require sign-in to download workflow artifacts. The HTML embeds the simulation and its assets. It can also be served locally for consistent browser storage behavior.
+
+1. Open the default world with seed **42**.
+2. Rewind from tick 240 to **tick 1**, leave the cold snap at **−9 °C**, and select **Fork at tick 1**.
+3. Advance **+ 20 ticks**. At tick 21, this scenario has **934 organisms in the baseline** and **630 in the cooled branch**.
+4. Switch to the **Temperature** overlay or compare **Population** and **Cold tolerance** in the history chart. The chart reports the first recorded tick at which its selected metric differs.
+5. Select an organism on either map to see its parent, inherited cold tolerance, energy, and age.
+
+The baseline and alternate share the completed state at the fork tick. The cooler branch’s 160-tick intervention begins on the following tick. The timeline keeps the experiment’s recorded history available for scrubbing. The browser stores one experiment per origin and replays it on reload. **New world** starts a fresh experiment from a seed.
+
+## Build and run locally
+
+Install [Rust via rustup](https://rust-lang.org/tools/install/) and Python 3. The checked-in toolchain file selects the Rust version, components, and WebAssembly target. Node.js is needed for the native-to-WebAssembly verification.
+
+```sh
+git clone https://github.com/sohambhattacharjee/wingbeat.git
+cd wingbeat
+cargo build --locked --release --lib --target wasm32-unknown-unknown
+python3 scripts/package.py
+python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
+```
+
+Open <http://127.0.0.1:4173/>. The generated `dist/index.html` can also be copied to a static web host. Local-file storage behavior varies by browser.
+
+### Run the same simulation from the CLI
+
+```sh
+cargo run --locked --release --bin wingbeat-cli -- 42 21 1 -9
+```
+
+The arguments are seed, end tick, fork tick, and cooling in degrees Celsius. Provide just the seed and end tick to run a baseline. Each output line contains the branch name, tick, state hash, organism count, and sum of cold-tolerance scores.
+
+## How it works
+
+| Component | Role |
+| --- | --- |
+| [`src/lib.rs`](src/lib.rs) | World generation, organism rules, checkpointing, branch replay, and history metrics |
+| [`src/main.rs`](src/main.rs) | Native CLI for reproducible experiments and state hashes |
+| [`src/wasm.rs`](src/wasm.rs) | Interface between the Rust engine and the browser Worker |
+| [`web/`](web/) | Worker, Canvas renderer, interactive timeline, charts, and browser saves |
+| [`scripts/`](scripts/) | Standalone HTML packaging and native-to-WebAssembly verification |
+
+Simulation updates use integer arithmetic, a seeded random number generator, and a stable entity order. The timeline records checkpoints every 80 ticks. Seeking restores a checkpoint and replays to the requested tick. Forking copies the selected state, including the random generator, and starts a new timeline with its own recorded climate intervention.
+
+The browser save stores the seed, fork settings, and timeline positions. It reconstructs the experiment with the same version of the simulation rules. The engine runs in a Web Worker, and the browser renders its streamed frames. The simulation supports a 96 × 64 grid, up to 2,000 living organisms per branch, and up to 5,000 ticks. Results describe a simplified artificial-life model.
+
+## Verification and contributions
+
+GitHub Actions runs Rust formatting, tests, and Clippy. It also builds the CLI and WebAssembly, then checks 48 branch states across three seeds, including separate control runs. To run the same checks locally:
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D warnings
+cargo build --locked --release --bin wingbeat-cli
+cargo build --locked --release --lib --target wasm32-unknown-unknown
+node --check web/ui.js
+node --check web/worker.js
+node scripts/verify.mjs
+```
+
+Open a pull request against `main`. For a simulation change, include a seed, relevant ticks, and the expected behavior so maintainers can reproduce it. For a browser issue, include the browser version and any error text. Changes to deterministic behavior should explain their effect on replay and saves.
+
+## Roadmap
+
+The next milestone is an Earth scenario with a global map and one playable regional experiment. The initial dataset plan covers:
+
+- Real coastlines and land areas from [Natural Earth](https://www.naturalearthdata.com/downloads/110m-physical-vectors/).
+- Monthly land temperatures from [Copernicus ERA5-Land](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means).
+- Surface water, cropland, and vegetation productivity from [JRC Global Surface Water](https://global-surface-water.appspot.com/), [ESA WorldCover](https://esa-worldcover.org/en/about/about), and [NASA MODIS](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/MOD17A3HGF).
+- Gridded human population estimates and representative plant and animal samples from [GHSL](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) and sources such as [GBIF](https://training.gbif.org/en/intro-to-gbif/data-access).
+
+Earth scenarios will record each source, date range, license, and dataset version. The first experiment will use a regional cold snap to compare simulated vegetation and sampled animal groups from a common real-world baseline.
+
+## License
+
+Wingbeat’s code and documentation are available under the [MIT License](LICENSE). Earth datasets retain the terms set by their respective providers.

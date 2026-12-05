@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1318">
+  <title>Wingbeat · Evolution Sandbox</title>
+  <style>/* WINGBEAT_STYLES */</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="brand-bar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Wingbeat</span>
+      </div>
+      <form id="seed-form" class="seed-form">
+        <label for="seed">World seed</label>
+        <input id="seed" type="number" min="0" max="4294967295" value="42" required>
+        <button type="submit">New world</button>
+      </form>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="intro-title">
+        <div>
+          <h1 id="intro-title">A forkable evolution sandbox</h1>
+          <p>Rewind a living world, introduce a cold snap, and watch its two histories unfold.</p>
+        </div>
+        <div class="layers" role="group" aria-label="Map overlay">
+          <button type="button" data-layer="ecosystem" aria-pressed="true">Ecosystem</button>
+          <button type="button" data-layer="temperature" aria-pressed="false">Temperature</button>
+          <button type="button" data-layer="resources" aria-pressed="false">Resources</button>
+        </div>
+      </section>
+
+      <section class="worlds" aria-label="World comparison">
+        <article class="card world baseline">
+          <div class="world-header">
+            <div><span class="dot" aria-hidden="true"></span><h2>Baseline</h2></div>
+            <span id="reference-state" class="world-status">Original climate</span>
+          </div>
+          <div class="map-wrap">
+            <canvas id="reference-map" aria-label="Baseline world map. Select a location to inspect an organism." tabindex="0" role="button" width="480" height="320"></canvas>
+          </div>
+          <div class="world-stats">
+            <div><span>Population</span><strong id="reference-population">—</strong></div>
+            <div><span>Mean cold tolerance</span><strong id="reference-tolerance">—</strong></div>
+          </div>
+        </article>
+        <article class="card world alternate" id="alternate-world">
+          <div class="world-header">
+            <div><span class="dot" aria-hidden="true"></span><h2>Alternate</h2></div>
+            <span id="alternate-state" class="world-status">Awaiting fork</span>
+          </div>
+          <div class="map-wrap">
+            <canvas id="alternate-map" aria-label="Alternate world map. Select a location to inspect an organism." aria-hidden="true" tabindex="-1" role="button" width="480" height="320"></canvas>
+            <div id="fork-placeholder" class="fork-placeholder">
+              <span class="fork-icon" aria-hidden="true">⑂</span>
+              <h3>One world, two histories</h3>
+              <p>Choose a tick below and fork the world from that moment.</p>
+            </div>
+          </div>
+          <div class="world-stats">
+            <div><span>Population</span><strong id="alternate-population">—</strong></div>
+            <div><span>Mean cold tolerance</span><strong id="alternate-tolerance">—</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card timeline" aria-labelledby="timeline-title">
+        <div class="timeline-header">
+          <div>
+            <h2 id="timeline-title">Timeline</h2>
+            <output id="tick-label" for="time">Tick —</output>
+          </div>
+          <div class="playback" role="group" aria-label="Playback">
+            <button type="button" id="play" class="play">Play</button>
+            <button type="button" id="step">+ 20 ticks</button>
+          </div>
+        </div>
+        <input id="time" type="range" min="0" max="240" value="240" aria-label="View tick" disabled>
+        <div class="ticks"><span>0</span><span id="fork-marker" hidden></span><span id="tip-label">240</span></div>
+        <div class="experiment">
+          <div class="cooling"><label for="cooling">Cold snap</label><output for="cooling" id="cooling-out">−9 °C</output><input type="range" id="cooling" min="2" max="16" value="9"><span>160 ticks</span></div>
+          <div class="experiment-actions"><button type="button" id="clear-fork" hidden>Remove fork</button><button type="button" id="fork" class="primary" disabled>Fork at tick 240</button></div>
+        </div>
+      </section>
+
+      <section class="insights">
+        <article class="card history">
+          <div class="history-header">
+            <h2>History</h2>
+            <div class="layers" role="group" aria-label="History metric">
+              <button type="button" data-metric="population" aria-pressed="true">Population</button>
+              <button type="button" data-metric="tolerance" aria-pressed="false">Cold tolerance</button>
+            </div>
+          </div>
+          <canvas id="history" aria-label="Chart showing the selected metric across recorded ticks" role="img"></canvas>
+          <p id="difference" class="difference" hidden></p>
+        </article>
+        <aside class="card inspector">
+          <h2>Organism inspector</h2>
+          <p id="inspect-hint">Select a point on a world map to inspect a nearby organism.</p>
+          <dl id="organism-detail" hidden></dl>
+        </aside>
+      </section>
+      <p id="status" class="status" role="status">Loading simulation…</p>
+    </main>
+  </div>
+  <script id="wingbeat-worker" type="text/plain">/* WINGBEAT_WORKER */</script>
+  <script>/* WINGBEAT_UI */</script>
+</body>
+</html>

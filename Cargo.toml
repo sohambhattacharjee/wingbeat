@@ -1,0 +1,18 @@
+[package]
+name = "wingbeat"
+version = "0.1.0"
+edition = "2024"
+description = "A forkable evolution sandbox"
+license = "MIT"
+repository = "https://github.com/sohambhattacharjee/wingbeat"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "wingbeat-cli"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+strip = true
